@@ -14,6 +14,21 @@ WSCleanModel = namedtuple("WSCleanModel", ["source_type", "radec",
                                            "log_poly", "gauss_shape"])
 
 
+def _stack_column(column, values):
+    """Stacks one column of a component list into an array.
+
+    Components can carry SpectralIndex lists of different lengths (WSClean
+    writes each component's own terms). These are padded with zeros to the
+    longest list: a zero coefficient adds nothing to an ordinary or a
+    logarithmic polynomial, so every component's spectrum is unchanged.
+    """
+    if column == "SpectralIndex":
+        nterms = max((len(v) for v in values), default=0)
+        return np.asarray([list(v) + [0.0] * (nterms - len(v))
+                           for v in values], dtype=np.float64)
+    return np.asarray(values)
+
+
 def import_from_wsclean(wsclean_comp_list, include_regions=[],
                         point_only=False, num=None):
     """
@@ -56,7 +71,7 @@ def import_from_wsclean(wsclean_comp_list, include_regions=[],
         respectively.
     """
 
-    wsclean_comps = {column: np.asarray(values)
+    wsclean_comps = {column: _stack_column(column, values)
                      for column, values
                      in load(wsclean_comp_list)}
 
